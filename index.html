@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier numérique · Outils / Tools</title>
+<meta name="description" content="Les outils de l'atelier numérique, par catégorie. The tools of the atelier numérique, by category.">
+<style>
+  :root {
+    --paper: #f6f4ef;
+    --card: #ffffff;
+    --ink: #1c1b19;
+    --muted: #6b6860;
+    --line: #e2ded4;
+    --c-voice: #2f4bd6;
+    --c-show: #d2541b;
+    --c-gen: #7a3fd1;
+    --c-lang: #0e8565;
+    --c-print: #b4237a;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(28, 27, 25, .06), 0 6px 24px rgba(28, 27, 25, .06);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+
+  /* ---------- header ---------- */
+  header.top { padding: 56px 0 24px; }
+  .eyebrow { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.05; letter-spacing: -.02em; margin: 0 0 16px; font-weight: 750; }
+  .lede { font-size: 19px; max-width: 780px; color: #3b3934; margin: 0; }
+
+  /* ---------- sticky bar: filters + language ---------- */
+  nav.bar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(246, 244, 239, .92);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  nav.bar .wrap { display: flex; gap: 16px; align-items: center; padding-top: 12px; padding-bottom: 12px; }
+  #filters { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+  .chip {
+    appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; transition: background .15s, border-color .15s;
+  }
+  .chip:hover { border-color: #c9c4b7; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+  .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card); flex: none; }
+  .lang button { appearance: none; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 650; padding: 7px 12px; cursor: pointer; color: var(--muted); }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  /* ---------- map ---------- */
+  section.map { padding: 36px 0 8px; }
+  .map-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 22px 16px; }
+  .map-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+  .map-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted); align-items: center; }
+  .legend svg { vertical-align: middle; margin-right: 6px; }
+  .map-scroll { overflow-x: auto; }
+  #map { width: 100%; min-width: 880px; height: auto; display: block; }
+  #map .zone rect { stroke-width: 1; }
+  #map .zone text { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+  #map .edge { fill: none; transition: opacity .15s, stroke .15s; }
+  #map .edge.built { stroke: #6f6a60; stroke-width: 2; }
+  #map .edge.files { stroke: #b4ad9e; stroke-width: 1.5; stroke-dasharray: 5 5; }
+  #map .head.built { fill: #6f6a60; }
+  #map .head.files { fill: #b4ad9e; }
+  #map .elabel rect { fill: #fff; stroke: #d8d3c7; }
+  #map .elabel text { font-size: 11.5px; fill: #4a4740; font-weight: 600; }
+  #map .node { cursor: pointer; }
+  #map .node rect { fill: #fff; stroke-width: 2; transition: fill .15s; }
+  #map .node text { font-size: 14px; font-weight: 600; fill: var(--ink); pointer-events: none; }
+  #map .node:hover rect, #map .node:focus rect { fill: #faf8f3; }
+  #map .node:focus { outline: none; }
+  #map .edge, #map .head, #map .elabel, #map .node { transition: opacity .15s; }
+  #map.focus .edge, #map.focus .head, #map.focus .elabel { opacity: .1; }
+  #map.focus .edge.on, #map.focus .head.on, #map.focus .elabel.on { opacity: 1; }
+  #map.focus .edge.on { stroke: var(--ink); }
+  #map.focus .head.on { fill: var(--ink); }
+  #map.focus .node { opacity: .3; }
+  #map.focus .node.on { opacity: 1; }
+  #map .node.out, #map .zone.out { opacity: .15; }
+  .map-caption { min-height: 48px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; }
+  .map-caption b { color: var(--ink); }
+  .map-caption ul { margin: 6px 0 0; padding-left: 18px; }
+
+  /* ---------- categories ---------- */
+  section.cat { padding: 48px 0 8px; scroll-margin-top: 64px; }
+  .cat-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .cat-head h2 { margin: 0; font-size: 28px; letter-spacing: -.015em; }
+  .cat-head .bar { width: 6px; height: 28px; border-radius: 3px; }
+  .cat-intro { color: var(--muted); margin: 0 0 22px; max-width: 780px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 24px; align-items: start; }
+
+  /* ---------- tool card ---------- */
+  article.tool {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    overflow: hidden; display: flex; flex-direction: column; scroll-margin-top: 70px;
+    outline: 3px solid transparent; outline-offset: 2px; transition: outline-color .3s;
+  }
+  article.tool.flash { outline-color: var(--accent); }
+  .shot { position: relative; background: #eceae4; aspect-ratio: 16 / 10; overflow: hidden; cursor: zoom-in; border: 0; padding: 0; display: block; width: 100%; }
+  .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; transition: transform .4s ease; }
+  .shot img.contain { object-fit: contain; object-position: center; background: #111; }
+  .shot:hover img { transform: scale(1.015); }
+  .shot .count { position: absolute; right: 10px; bottom: 10px; background: rgba(28,27,25,.75); color: #fff; font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+  .thumbs { display: flex; gap: 6px; padding: 8px 18px 0; }
+  .thumbs button { border: 2px solid transparent; padding: 0; border-radius: 6px; overflow: hidden; width: 64px; height: 40px; cursor: pointer; background: #eee; }
+  .thumbs button[aria-current="true"] { border-color: var(--accent); }
+  .thumbs img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+  .body { padding: 16px 22px 22px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .tool h3 { margin: 0; font-size: 22px; letter-spacing: -.01em; line-height: 1.2; }
+  .tool .tagline { margin: 2px 0 0; color: var(--accent); font-weight: 600; font-size: 14px; }
+  .kind { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; text-align: right; max-width: 48%; }
+  .tool p.desc { margin: 0; color: #34322d; }
+  .caption { font-size: 12.5px; color: var(--muted); margin: -2px 0 0; font-style: italic; }
+  .connects h4 { margin: 4px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .links li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; font-size: 14px; }
+  .links a.to {
+    text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; white-space: nowrap; background: #fff;
+  }
+  .links a.to:hover { border-color: #bdb7a8; }
+  .links .how { color: #4a4740; padding-top: 3px; }
+  .links .how em { font-style: normal; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-right: 6px; }
+  .nolink { margin: 0; font-size: 14px; color: var(--muted); }
+  .ext { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .ext span { font-size: 12.5px; background: #f2f0ea; border-radius: 6px; padding: 3px 8px; color: #3f3c35; }
+  .get { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+  .get .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 14px; font-weight: 650;
+    border-radius: 9px; padding: 7px 13px; border: 1.5px solid var(--accent); color: var(--accent); background: #fff;
+  }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn:hover { filter: brightness(.94); }
+  .get .note { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+  .hidden { display: none !important; }
+
+  /* ---------- compute ---------- */
+  section.compute { padding: 28px 0 0; }
+  .compute-card { background: var(--ink); color: #f3f1ec; border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px 28px 24px; }
+  .compute-card h2 { margin: 0 0 8px; font-size: 24px; letter-spacing: -.01em; color: #fff; }
+  .compute-card > p { margin: 0 0 18px; max-width: 860px; color: #d9d5cc; }
+  .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .way { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 14px 16px; }
+  .way h3 { margin: 0 0 4px; font-size: 16px; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .way p { margin: 0; font-size: 14.5px; color: #d9d5cc; }
+  .mainly { margin: 0 0 20px; font-size: 14.5px; color: #d9d5cc; }
+  .mainly b { color: #fff; }
+  .levels h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: #b3ada1; }
+  .levels .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .level { border-radius: 12px; padding: 12px 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
+  .level .badge { margin-bottom: 10px; }
+  .level .tools { display: flex; flex-wrap: wrap; gap: 6px; }
+  .level .tools a { text-decoration: none; font-size: 13.5px; color: #fff; border: 1px solid rgba(255,255,255,.22); border-radius: 8px; padding: 3px 9px; display: inline-flex; gap: 6px; align-items: center; }
+  .level .tools a:hover { border-color: rgba(255,255,255,.5); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 650; border-radius: 999px; padding: 4px 10px; }
+  .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .lvl-any { background: #e5f0e8; color: #2b6a43; }
+  .lvl-gpu { background: #fbefd6; color: #8a5a0c; }
+  .lvl-atelier { background: #1c1b19; color: #fff; border: 1px solid #1c1b19; }
+  .compute-card .lvl-atelier { background: #fff; color: #1c1b19; }
+  .hw h4 { margin: 4px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .hw p { margin: 8px 0 0; font-size: 14px; color: #4a4740; }
+
+  footer { padding: 56px 0 64px; color: var(--muted); font-size: 14px; }
+
+  /* ---------- lightbox ---------- */
+  dialog#lb { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 92vh; }
+  dialog#lb::backdrop { background: rgba(18, 17, 15, .86); }
+  dialog#lb img { max-width: 94vw; max-height: 84vh; display: block; border-radius: 8px; }
+  dialog#lb p { color: #eee; text-align: center; margin: 10px 0 0; font-size: 14px; }
+  dialog#lb .close { position: fixed; top: 16px; right: 20px; background: #fff; border: 0; border-radius: 999px; width: 36px; height: 36px; font-size: 20px; cursor: pointer; }
+
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    .wrap { padding: 0 16px; }
+    #filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .chip { white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top wrap">
+  <p class="eyebrow">Atelier numérique</p>
+  <h1 data-t="title"></h1>
+  <p class="lede" data-t="lede"></p>
+</header>
+
+<nav class="bar" data-t-aria="filterLabel">
+  <div class="wrap">
+    <div id="filters"></div>
+    <div class="lang" role="group" aria-label="Langue / Language">
+      <button type="button" data-lang="fr" lang="fr">FR</button>
+      <button type="button" data-lang="en" lang="en">EN</button>
+    </div>
+  </div>
+</nav>
+
+<section class="map wrap" aria-labelledby="map-title">
+  <div class="map-card">
+    <div class="map-head">
+      <h2 id="map-title" data-t="mapTitle"></h2>
+      <div class="legend">
+        <span><svg width="34" height="8"><line x1="0" y1="4" x2="34" y2="4" stroke="#6f6a60" stroke-width="2"/></svg><span data-t="legendBuilt"></span></span>
+        <span><svg width="34" height="8"><line x1="0" y1="4" x2="34" y2="4" stroke="#b4ad9e" stroke-width="2" stroke-dasharray="5 5"/></svg><span data-t="legendFiles"></span></span>
+      </div>
+    </div>
+    <div class="map-scroll"><svg id="map" viewBox="0 0 1200 640" role="img"></svg></div>
+    <div class="map-caption" id="map-caption"></div>
+  </div>
+</section>
+
+<section class="compute wrap" id="compute"></section>
+
+<main id="cats"></main>
+
+<footer class="wrap" data-t="footer"></footer>
+
+<dialog id="lb">
+  <button class="close" onclick="document.getElementById('lb').close()">×</button>
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script>
+/* ===========================================================================
+   CONTENT. Every text is { fr, en }.
+   To add a tool: an entry in TOOLS (its pictures go in screenshots/), its
+   place in POS (the map), and its connections in LINKS.
+=========================================================================== */
+const UI = {
+  title: { fr: 'Les outils de l’atelier', en: 'Tools of the atelier' },
+  lede: {
+    fr: 'Quatorze outils pour fabriquer à l’atelier : des agents vocaux, des spectacles et des installations, de l’IA sur carte graphique pour générer et traiter images, vidéo, 3D et son, des modèles de langage sur le réseau local, et de quoi imprimer ou tracer. Chaque fiche dit ce que fait l’outil, de quelle machine il a besoin, où le télécharger, et avec quels autres outils il fonctionne.',
+    en: 'Fourteen tools for making things in the studio: voice agents, live shows and installations, AI on a graphics card to make and process pictures, video, 3D and sound, language models on the local network, and things to print or plot. Each card says what the tool does, what machine it needs, where to download it, and which other tools it works with.' },
+  filterLabel: { fr: 'Filtrer par catégorie', en: 'Filter by category' },
+  all: { fr: 'Tous les outils', en: 'All tools' },
+  mapTitle: { fr: 'Comment les outils se connectent', en: 'How the tools connect' },
+  mapAria: { fr: 'Carte des liens entre les outils', en: 'Map of the connections between the tools' },
+  legendBuilt: { fr: 'intégré aux outils', en: 'built into the tools' },
+  legendFiles: { fr: 'par fichiers : exporter de l’un, ouvrir dans l’autre', en: 'through files: export from one, open in the other' },
+  idle: { fr: 'Survolez un outil pour voir ses liens ; cliquez pour aller à sa fiche.', en: 'Point at a tool to see what it connects to; click it to go to its card.' },
+  connects: { fr: 'Se connecte à', en: 'Connects to' },
+  built: { fr: 'intégré', en: 'built in' },
+  files: { fr: 'par fichiers', en: 'through files' },
+  to: { fr: 'vers', en: 'to' },
+  from: { fr: 'depuis', en: 'from' },
+  noLink: { fr: 'Pas de lien direct avec les autres outils.', en: 'No direct link to the other tools.' },
+  pictures: { fr: 'images', en: 'pictures' },
+  enlarge: { fr: 'Agrandir', en: 'Enlarge' },
+  close: { fr: 'Fermer', en: 'Close' },
+  download: { fr: 'Télécharger', en: 'Download' },
+  repo: { fr: 'Dépôt GitHub', en: 'GitHub repository' },
+  online: { fr: 'Ouvrir en ligne', en: 'Open online' },
+  zip: { fr: 'Code source (ZIP)', en: 'Source code (ZIP)' },
+  pinokio: { fr: 'Installer Pinokio', en: 'Get Pinokio' },
+  hwTitle: { fr: 'Quelle machine ?', en: 'What machine?' },
+  lvl: {
+    any:     { fr: 'Votre ordinateur suffit', en: 'Your own computer is enough' },
+    gpu:     { fr: 'Carte graphique conseillée', en: 'Graphics card recommended' },
+    atelier: { fr: 'Machine puissante de l’atelier', en: 'Powerful atelier machine' },
+  },
+  lvlLong: {
+    any:     { fr: 'Votre ordinateur suffit', en: 'Your own computer is enough' },
+    gpu:     { fr: 'Une carte graphique aide', en: 'A graphics card helps' },
+    atelier: { fr: 'Machine puissante, fournie par l’atelier', en: 'Powerful machine, provided by the atelier' },
+  },
+  computeTitle: { fr: 'Besoin d’une machine puissante ? L’atelier fournit le calcul', en: 'Need a powerful machine? The atelier provides the compute' },
+  computeIntro: {
+    fr: 'Plusieurs outils demandent une machine avec une carte graphique puissante (NVIDIA, 24 Go de mémoire vidéo ou plus), que peu de gens ont chez eux. L’atelier en met à disposition, de deux façons :',
+    en: 'Several tools need a machine with a powerful graphics card (NVIDIA, 24 GB of video memory or more), which few people have at home. The atelier makes such machines available, in two ways:' },
+  bookedTitle: { fr: 'Sur réservation', en: 'Booked' },
+  bookedText: {
+    fr: 'Une machine pour vous ou votre groupe, à un moment précis et pour une durée précise : une séance de cours, un workshop, un calcul long sur une nuit.',
+    en: 'A machine for you or your group, at a set time and for a set duration: a class, a workshop, a long overnight job.' },
+  spotTitle: { fr: 'Sur place, si une machine est libre', en: 'On the spot, if a machine is free' },
+  spotText: {
+    fr: 'Sans réservation, quand une machine n’est pas utilisée : demandez à l’atelier.',
+    en: 'Without booking, whenever a machine is not in use: ask the atelier.' },
+  mainly: {
+    fr: 'Surtout pour <b>ComfyQ</b> et <b>LlmOnLan</b>, qui servent toute une salle depuis une seule machine, et donc aussi pour les outils qui s’y branchent (ComfyQ Render, VIK, Bookmark Atlas). Aussi pour les calculs longs ou lourds : <b>4D Studio</b>, <b>MatAnyone 2</b>, <b>UniPASE</b>.',
+    en: 'Mainly for <b>ComfyQ</b> and <b>LlmOnLan</b>, which serve a whole room from one machine, and so also for the tools that connect to them (ComfyQ Render, VIK, Bookmark Atlas). Also for long or heavy jobs: <b>4D Studio</b>, <b>MatAnyone 2</b>, <b>UniPASE</b>.' },
+  levelsTitle: { fr: 'Quelle machine pour quel outil', en: 'Which machine for which tool' },
+  footer: {
+    fr: 'Les captures viennent de la documentation de chaque projet, sauf ComfyQ, ComfyQ Render, 4D Studio, Posterize · Rasterize, Generative comics layouts et Moiré motion, prises sur un Mac sans tâche GPU ni ComfyUI derrière : leurs bibliothèques et graphes sont vides. UniPASE et MatAnyone 2 sont illustrés par des dessins, pas par des captures.',
+    en: 'Screenshots come from each project’s own documentation, except ComfyQ, ComfyQ Render, 4D Studio, Posterize · Rasterize, Generative comics layouts and Moiré motion, which were taken on a Mac with no GPU job and no ComfyUI behind them: their libraries and graphs are empty. UniPASE and MatAnyone 2 are shown with drawings, not screenshots.' },
+};
+
+const CATS = [
+  { id: 'voice', color: 'var(--c-voice)',
+    name: { fr: 'Voix & conversation', en: 'Voice & conversation' },
+    short: { fr: 'Voix', en: 'Voice' },
+    intro: { fr: 'Concevoir des agents à qui l’on parle : qui ils sont, ce qu’ils savent, quand ils parlent.',
+             en: 'Designing agents you talk to: who they are, what they know, when they speak.' } },
+  { id: 'show', color: 'var(--c-show)',
+    name: { fr: 'Spectacles & installations', en: 'Live shows & installations' },
+    short: { fr: 'Spectacles & installations', en: 'Live shows' },
+    intro: { fr: 'Faire tourner un spectacle dans un lieu : vidéoprojecteurs, LED, lumières, son et écrans multiples, qui réagissent au public.',
+             en: 'Running a show in a space: projectors, LEDs, lights, sound and many screens, reacting to people.' } },
+  { id: 'gen', color: 'var(--c-gen)',
+    name: { fr: 'IA sur carte graphique : générer et traiter', en: 'AI on a graphics card: make and process' },
+    short: { fr: 'IA sur carte graphique', en: 'AI on a graphics card' },
+    intro: { fr: 'Images, vidéo, 3D et son produits ou traités par des modèles d’IA, sur la carte graphique d’une machine de la salle ou de l’atelier.',
+             en: 'Pictures, video, 3D and sound made or processed by AI models, on the graphics card of a machine in the room or at the atelier.' } },
+  { id: 'lang', color: 'var(--c-lang)',
+    name: { fr: 'Modèles de langage & connaissances', en: 'Language models & knowledge' },
+    short: { fr: 'Modèles de langage', en: 'Language models' },
+    intro: { fr: 'Des modèles de langage qui tournent dans la salle, et les collections qu’on lit et étudie avec eux.',
+             en: 'Language models that run in the room, and the collections you read and study with them.' } },
+  { id: 'print', color: 'var(--c-print)',
+    name: { fr: 'Impression, traceur & papier', en: 'Print, plot & paper' },
+    short: { fr: 'Papier & impression', en: 'Print & paper' },
+    intro: { fr: 'De l’écran au papier : traceurs, découpeuses, planches de BD, flip books et animations à grille.',
+             en: 'From the screen to paper: pen plotters, cutters, comic pages, flip books and barrier-grid animations.' } },
+];
+
+const WEB_PAGE_NOTE = { fr: 'Pas de release : c’est une page web, rien à installer.', en: 'No release: it is a web page, nothing to install.' };
+
+const TOOLS = [
+  { id: 'vik', cat: 'voice', name: 'VIK',
+    tagline: { fr: 'Kit d’interaction vocale', en: 'Voice Interaction Kit' },
+    kind: { fr: 'Application · Win / Mac', en: 'Desktop app · Win / Mac' },
+    desc: {
+      fr: 'Construisez des agents à qui l’on parle : une persona, des tableaux de ce qu’il sait, et des patterns « Quand … → Alors … » groupés en étapes. Un petit modèle de décision local choisit le pattern qui correspond à ce qui a été dit, et le studio montre pourquoi chaque réponse a été choisie. Il écoute, décide et parle sur l’ordinateur ; l’op cables.gl et les exemples p5.js / HTML sont des clients pour concevoir l’interface autour de la voix.',
+      en: 'Build agents you talk to: a persona, tables of what it knows, and “When … → Then …” patterns grouped in stages. A small local decision model picks the pattern that fits what was said, and the studio shows why each answer was chosen. It hears, decides and speaks on the computer; the cables.gl op and the p5.js / HTML examples are clients for designing the interface around the voice.' },
+    shots: [['vik-1.jpg', { fr: 'La vue Talk : l’agent, le dernier échange, et pourquoi il a répondu', en: 'The Talk view: the agent, the last exchange, and why it answered' }],
+            ['vik-2.jpg', { fr: 'Interactions : les patterns groupés en étapes', en: 'Interactions: patterns grouped in stages' }]],
+    ext: [{ fr: 'cables.gl (op VoiceAgent)', en: 'cables.gl (VoiceAgent op)' }, { fr: 'clients p5.js & HTML/JS', en: 'p5.js & HTML/JS clients' }, 'Arduino (OSC)', 'TouchDesigner (OSC)', 'Gemini Live'],
+    repo: 'https://github.com/b2renger/voice-interaction-kit',
+    release: 'https://github.com/b2renger/voice-interaction-kit/releases/latest',
+    note: { fr: 'Installeurs Windows et Mac (Apple Silicon).', en: 'Windows and Mac (Apple Silicon) installers.' } },
+
+  { id: 'artlux', cat: 'show', name: 'ArtLux',
+    tagline: { fr: 'Serveur média pour installations interactives', en: 'Media server for interactive installations' },
+    kind: { fr: 'Application · Win / Mac / Linux', en: 'Desktop app · Win / Mac / Linux' },
+    desc: {
+      fr: 'À partir d’un seul fichier projet, ArtLux diffuse vidéo, contenus génératifs, lumière et son sur vidéoprojecteurs, murs de LED, projecteurs DMX et enceintes, et réagit aux personnes présentes : tracking, zones de déclenchement au sol, et une machine à états qui fait avancer le spectacle sur un GO, un minuteur, un message OSC ou un visiteur. ArtLux Calibrator aligne les vidéoprojecteurs sur un modèle 3D du lieu, qui peut venir directement d’un fichier Blender.',
+      en: 'From one project file, ArtLux plays video, generative content, light and sound across projectors, LED rigs, DMX fixtures and speakers, and reacts to the people in the room: tracking, trigger zones on the floor, and a show state machine moved by a GO, a timer, OSC or a visitor. ArtLux Calibrator aligns the projectors to a 3D model of the venue, which can come straight from a Blender file.' },
+    shots: [['artlux-1.jpg', { fr: 'L’éditeur principal : surfaces, routage, contenus et timeline', en: 'The main editor: surfaces, routing, content and the timeline' }],
+            ['artlux-2.jpg', { fr: 'La machine à états du spectacle', en: 'The show state machine' }],
+            ['artlux-3.jpg', { fr: 'La calibration des vidéoprojecteurs', en: 'Projector calibration' }]],
+    ext: [{ fr: 'Blender (lieu en 3D)', en: 'Blender (3D venue)' }, 'NDI & Spout', 'Art-Net / sACN / DMX', { fr: 'Tracking Augmenta & LiDAR', en: 'Augmenta & LiDAR tracking' }, 'Arduino (OSC)', 'MPCDI'],
+    repo: 'https://github.com/urbandronedesign/artlux',
+    release: 'https://github.com/urbandronedesign/artlux/releases/latest',
+    note: { fr: 'Installeurs Windows, Mac et Linux (AppImage).', en: 'Windows, Mac and Linux (AppImage) installers.' } },
+
+  { id: 'fragmented', cat: 'show', name: 'Fragmented Screen',
+    tagline: { fr: 'Une image répartie sur des dizaines de téléphones et tablettes', en: 'One picture across dozens of phones and tablets' },
+    kind: { fr: 'Serveur + application · Mac / Win', en: 'Server + desktop app · Mac / Win' },
+    desc: {
+      fr: 'Diffuse de la vidéo sur des pages web du réseau local : chaque téléphone ou tablette montre son propre fragment d’une même source, ou son propre contenu, recadré, ajusté ou tourné. Les cadres se déplacent en direct depuis la page d’admin ou en OSC, les configurations se chargent sans redémarrer, et chaque écran se connecte avec un QR code.',
+      en: 'Plays video on web pages on the local network: each phone or tablet shows its own fragment of one source, or its own content, cropped, fitted or turned. Frames move live from the admin page or over OSC, configurations load without restarting, and each screen joins with a QR code.' },
+    shots: [['fragmented-1.jpg', { fr: 'La page d’admin en mode image partagée : un cadre par écran', en: 'Admin page in split-image mode: one frame per screen' }],
+            ['fragmented-2.jpg', { fr: 'Ce que montrent huit écrans, placés à leurs cadres', en: 'What eight screens show, placed at their frames' }]],
+    ext: [{ fr: 'Téléphones & tablettes (navigateur, QR code)', en: 'Phones & tablets (browser, QR code)' }, 'TouchDesigner (RTSP, SRT, NDI, OSC)', 'OBS (NDI)', { fr: 'Régies de spectacle (OSC)', en: 'Show controllers (OSC)' }],
+    repo: 'https://github.com/b2renger/WebMediaServer-',
+    release: 'https://github.com/b2renger/WebMediaServer-/releases/latest',
+    note: { fr: 'Application Mac et Windows ; le serveur tourne aussi avec Node.js.', en: 'Mac and Windows app; the server also runs with Node.js.' } },
+
+  { id: 'comfyq', cat: 'gen', name: 'ComfyQ',
+    tagline: { fr: 'Un GPU, une salle pleine de gens qui créent', en: 'One GPU, a room full of people making things' },
+    kind: { fr: 'Application web · serveur sur la machine GPU', en: 'Web app · server on the GPU machine' },
+    desc: {
+      fr: 'Un planificateur de tâches devant ComfyUI, pour les cours et les studios. Les étudiants réservent un créneau sur une timeline partagée, remplissent un formulaire simple et regardent leur tâche tourner ; personne n’installe rien ni ne touche à ComfyUI. L’enseignant choisit ce qui est servi parmi plus de 80 workflows prêts à l’emploi (images, vidéo, 3D, audio, légendes), chacun mesuré sur la machine pour que la timeline sache combien de temps il prend.',
+      en: 'A job scheduler in front of ComfyUI for classes and studios. Students book a slot on a shared timeline, fill in a simple form and watch their job run; nobody installs anything or touches ComfyUI. The teacher picks what is served from a library of 80+ ready-made workflows (images, video, 3D, audio, captions), each measured on the machine so the timeline knows how long it takes.' },
+    shots: [['comfyq-1.jpg', { fr: 'Mode admin : la bibliothèque de workflows, par type', en: 'Admin mode: the workflow library, by kind' }]],
+    ext: ['ComfyUI', { fr: 'Tout navigateur du réseau', en: 'Any browser on the network' }],
+    repo: 'https://github.com/b2renger/ComfyQ',
+    release: 'https://github.com/b2renger/ComfyQ/releases/latest',
+    note: { fr: 'Les releases contiennent ComfyQ Discovery, l’application qui trouve les machines ComfyQ du réseau ; le serveur s’installe depuis le dépôt.',
+            en: 'The releases hold ComfyQ Discovery, the app that finds the ComfyQ machines on the network; the server is installed from the repository.' } },
+
+  { id: 'comfyqrender', cat: 'gen', name: 'ComfyQ Render',
+    tagline: { fr: 'Rendu IA depuis Blender', en: 'AI rendering from Blender' },
+    kind: { fr: 'Extension Blender 5', en: 'Blender 5 extension' },
+    desc: {
+      fr: 'Composez une scène dans Blender (clay, caméra, animation), envoyez-la à ComfyQ, et récupérez les résultats dans la scène : images dans l’Image Editor, vidéos dans une scène de résultats, modèles 3D à côté de vos objets. Chaque workflow servi par ComfyQ devient un nœud ; enchaînez-les (rendu → retouche → upscale), traitez un dossier entier, et enregistrez les chaînes en presets pour la classe.',
+      en: 'Lay out a scene in Blender (clay, camera, animation), send it to ComfyQ, and get the results back in the scene: pictures in the Image Editor, videos in a results scene, 3D models next to your objects. Every workflow ComfyQ serves becomes a node; chain them (render → edit → upscale), batch a whole folder, and save chains as presets for the class.' },
+    shots: [['comfyqrender-1.jpg', { fr: 'L’espace de travail ComfyQ : la vue caméra et la barre ComfyQ, l’image, le graphe de nœuds, la timeline', en: 'The ComfyQ workspace: the camera view and the ComfyQ bar, the frame, the node graph, the timeline' }]],
+    caption: { fr: 'Capture faite avec un ComfyQ qui ne servait rien, d’où l’avertissement et le graphe vide.', en: 'Screenshot taken with a ComfyQ that served nothing, hence the warning and the empty graph.' },
+    ext: ['Blender 5', 'Claude Code / Codex (MCP)'],
+    repo: 'https://github.com/urbandronedesign/blender-comfyq-render',
+    zip: true,
+    note: { fr: 'Pas de release : l’extension se construit depuis le dépôt (voir le README).', en: 'No release: the extension is built from the repository (see the README).' } },
+
+  { id: 'fourd', cat: 'gen', name: '4D Studio',
+    tagline: { fr: 'Une vidéo d’une personne → une capture 4D', en: 'A video of a person → a 4D capture' },
+    kind: { fr: 'Application web locale · Windows + NVIDIA', en: 'Local web app · Windows + NVIDIA' },
+    desc: {
+      fr: 'Transforme une vidéo ordinaire d’une personne en un « Gaussian splat » 4D qu’on peut faire tourner, parcourir dans le temps et diffuser dans un navigateur. Une petite application locale lance 4DAnyone dans Docker (12 à 48 vues synthétiques, puis l’ajustement 4D) et lit le résultat dans son propre lecteur WebGL2. Demande une carte NVIDIA de 24 Go ou plus ; plusieurs modèles sont réservés à un usage non commercial.',
+      en: 'Turns one ordinary video of a person into a 4D Gaussian splat you can orbit, scrub and stream in a web browser. A small local app runs 4DAnyone in Docker (12–48 synthetic views, then the 4D fit) and plays the result in its own WebGL2 player. Needs an NVIDIA card with 24 GB or more; several models are for non-commercial use only.' },
+    shots: [['4dstudio-1.jpg', { fr: 'L’application : déposer un clip, suivre les captures dans la bibliothèque', en: 'The app: drop a clip, follow the captures in the library' }]],
+    caption: { fr: 'Capture d’une bibliothèque vide.', en: 'Screenshot of an empty library.' },
+    ext: ['4DAnyone (Docker)', { fr: 'LichtFeld Studio (splats image par image)', en: 'LichtFeld Studio (per-frame splats)' }, { fr: 'Tout navigateur (lecteur)', en: 'Any web browser (player)' }],
+    repo: 'https://github.com/urbandronedesign/4D-Studio',
+    zip: true,
+    note: { fr: 'Pas de release : installation avec setup.ps1 depuis le dépôt.', en: 'No release: installed with setup.ps1 from the repository.' } },
+
+  { id: 'lol', cat: 'lang', name: 'LlmOnLan',
+    tagline: { fr: 'Un assistant de chat privé pour toute la salle', en: 'A private chat assistant for the whole room' },
+    kind: { fr: 'Client + ferme sur une machine GPU', en: 'Desktop client + farm on a GPU machine' },
+    desc: {
+      fr: 'Une machine équipée d’une carte graphique sert un modèle de langage au réseau local (la ferme) ; le client la trouve tout seul : pas d’URL, pas de compte, pas de Docker. Discutez dans Open WebUI, construisez de petits projets web dans LOL Vibe, ou câblez des boîtes dans le Computer pour faire des programmes qui voient, entendent, parlent et pilotent des cartes et des lumières. Les conversations et les documents restent sur l’ordinateur de chacun.',
+      en: 'One machine with a graphics card serves a language model to the local network (the farm); the desktop client finds it by itself: no URL, no account, no Docker. Chat in Open WebUI, build small web projects in LOL Vibe, or wire boxes in the Computer into programs that see, hear, speak and drive boards and lights. Chats and documents stay on each person’s computer.' },
+    shots: [['lol-1.jpg', { fr: 'LOL Vibe : un chat direct avec la ferme, avec aperçu en direct', en: 'LOL Vibe: a chat straight to the farm, with a live preview' }],
+            ['lol-2.jpg', { fr: 'Le panneau de la ferme : des presets pour une séance', en: 'The farm panel: presets for a session' }]],
+    ext: ['Open WebUI', 'Ollama · llama.cpp · vLLM', 'Home Assistant', 'Blender (MCP)', { fr: 'ESP32 / MQTT, TouchDesigner (bus de messages OSC)', en: 'ESP32 / MQTT, TouchDesigner (OSC message bus)' }],
+    repo: 'https://github.com/b2renger/LlmOnLan',
+    release: 'https://github.com/b2renger/LlmOnLan/releases',
+    note: { fr: 'Deux applications dans les releases : le client (versions v0.x) et la Farm app pour la machine GPU (versions farm-v0.x).', en: 'Two apps in the releases: the client (v0.x versions) and the Farm app for the GPU machine (farm-v0.x versions).' } },
+
+  { id: 'bookmark', cat: 'lang', name: 'Bookmark Atlas',
+    tagline: { fr: 'Explorer, nettoyer et étudier une collection de favoris', en: 'Explore, clean and study a bookmark collection' },
+    kind: { fr: 'Application · Win / Mac / Linux', en: 'Desktop app · Win / Mac / Linux' },
+    desc: {
+      fr: 'Rassemble vos favoris depuis les navigateurs, des fichiers ou une table Notion, et permet de les lire en thèmes, cartes, chronologies, fils et arbre. Dans les carnets, un modèle de langage répond à partir de vos sources, et doit les citer. La collection est un seul fichier SQLite sur votre ordinateur ; rien n’est envoyé sans que vous le lanciez.',
+      en: 'Brings your bookmarks together from the browsers, files or a Notion table, and lets you read them as topics, maps, timelines, threads and a tree. Notebooks let a language model answer from your sources, and it must quote them. The collection is one SQLite file on your computer; nothing is sent unless you start it.' },
+    shots: [['bookmark-1.jpg', { fr: 'La carte : les favoris semblables sont proches', en: 'Map: similar bookmarks sit close together' }],
+            ['bookmark-2.jpg', { fr: 'Un carnet : des réponses qui citent les sources', en: 'A notebook: answers that quote the sources' }],
+            ['bookmark-3.jpg', { fr: 'Espace et temps : la carte est à plat, le temps est la hauteur', en: 'Space and time: the map lies flat, time is the height' }]],
+    ext: [{ fr: 'Navigateurs', en: 'Browsers' }, 'Notion', { fr: 'llama.cpp en local', en: 'Local llama.cpp' }, { fr: 'Claude, OpenAI, Gemini, Mistral (avec une clé)', en: 'Claude, OpenAI, Gemini, Mistral (with a key)' }],
+    repo: 'https://github.com/b2renger/Bookmark-atlas',
+    release: 'https://github.com/b2renger/Bookmark-atlas/releases/latest',
+    note: { fr: 'Installeurs Windows, Mac (Apple Silicon) et Linux (AppImage).', en: 'Windows, Mac (Apple Silicon) and Linux (AppImage) installers.' } },
+
+  { id: 'posterize', cat: 'print', name: 'Posterize · Rasterize',
+    tagline: { fr: 'Une image → des calques de stylos pour traceur', en: 'An image → pen layers for a plotter' },
+    kind: { fr: 'Page web (+ sketch Processing)', en: 'Web page (+ Processing sketch)' },
+    desc: {
+      fr: 'Transforme une image en un calque par stylo et exporte un SVG en millimètres pour traceurs, découpeuses et machines à broder : correspondance perceptive des couleurs, extraction de palette, tramage, motifs d’un seul trait, régions de couleur en contours ou hachures, et tracés triés pour réduire les déplacements stylo levé. Il affiche la longueur et la durée du tracé par stylo.',
+      en: 'Turns an image into one layer per pen and exports SVG in millimetres for pen plotters, cutters and embroidery machines: perceptual colour matching, palette extraction, dithering, one-stroke patterns, colour regions with outlines or hatching, and strokes sorted to cut pen-up travel. It shows the drawing length and time per pen.' },
+    shots: [['posterize-1.jpg', { fr: 'Une image d’exemple en six stylos, en spirales d’un seul trait', en: 'A sample image as six pens of one-stroke spirals' }]],
+    ext: [{ fr: 'Traceurs (AxiDraw, NextDraw, vpype)', en: 'Pen plotters (AxiDraw, NextDraw, vpype)' }, { fr: 'Découpeuses vinyle, papier et laser', en: 'Vinyl, paper and laser cutters' }, { fr: 'Broderie (Ink/Stitch)', en: 'Embroidery (Ink/Stitch)' }, { fr: 'Inkscape (un calque par stylo)', en: 'Inkscape (one layer per pen)' }],
+    repo: 'https://github.com/b2renger/processing_posterisation_rasterisation',
+    live: 'https://b2renger.github.io/processing_posterisation_rasterisation/posterization_rasterization_js/index.html',
+    note: WEB_PAGE_NOTE },
+
+  { id: 'comics', cat: 'print', name: 'Generative comics layouts',
+    tagline: { fr: 'Des planches de BD prêtes à imprimer', en: 'Printable comic page layouts' },
+    kind: { fr: 'Page web', en: 'Web page' },
+    desc: {
+      fr: 'Génère des mises en page de BD originales : bandes, découpes libres, grilles, pleines pages, gouttières inclinées, fonds perdus et incrustations, aux formats album, manga, comic US ou sur mesure, en pages en vis-à-vis. La même graine et les mêmes réglages donnent toujours le même livre ; verrouillez les pages qui vous plaisent et régénérez les autres. Export en PDF vectoriel, SVG et PNG.',
+      en: 'Generates original comic page layouts: tiers, free cuts, grids, splash pages, tilted gutters, bleeds and insets, in album, manga, US comic or custom formats, with facing pages. The same seed and settings always give the same book; lock the pages you like and regenerate the others. Exports vector PDF, SVG and PNG.' },
+    shots: [['comics-1.jpg', { fr: 'Un livre de pages générées', en: 'A book of generated pages' }]],
+    ext: [{ fr: 'Impression (PDF)', en: 'Print (PDF)' }, 'Illustrator / Inkscape (SVG)', { fr: 'Logiciels de dessin (PNG)', en: 'Drawing apps (PNG)' }],
+    repo: 'https://github.com/b2renger/generative_comics_layouts',
+    live: 'https://b2renger.github.io/generative_comics_layouts/',
+    note: WEB_PAGE_NOTE },
+
+  { id: 'flipbook', cat: 'print', name: 'Video2FlipBook',
+    tagline: { fr: 'Une vidéo → un flip book à imprimer', en: 'A video → a flip book to print' },
+    kind: { fr: 'Page web', en: 'Web page' },
+    desc: {
+      fr: 'Extrait les images d’une vidéo et les dispose sur papier en flip book : taille des images, marge de reliure, zone de pliage pour doubler l’épaisseur, repères de coupe, remplissage ligne par ligne ou colonne par colonne. Il prévisualise l’animation et l’imposition, puis exporte un PDF prêt à imprimer.',
+      en: 'Extracts the frames of a video and lays them out on paper as a flip book: frame size, binding margin, fold zone for double thickness, crop marks, filled row by row or column by column. It previews the animation and the imposition, then exports a print-ready PDF.' },
+    shots: [['flipbook-1.jpg', { fr: 'Les réglages, le plan d’imposition et l’aperçu animé', en: 'Settings, the imposition plan and the animated preview' }]],
+    ext: [{ fr: 'Impression (PDF)', en: 'Print (PDF)' }],
+    repo: 'https://github.com/b2renger/Video2FlipBook',
+    live: 'https://b2renger.github.io/Video2FlipBook',
+    note: WEB_PAGE_NOTE },
+
+  { id: 'moire', cat: 'print', name: 'Moiré motion',
+    tagline: { fr: 'Une vidéo → une animation à grille à imprimer', en: 'A video → a barrier-grid animation to print' },
+    kind: { fr: 'Page web (+ sketch Processing)', en: 'Web page (+ Processing sketch)' },
+    desc: {
+      fr: 'Fabrique des animations à grille (scanimations) : une image composée de bandes entrelacées de plusieurs images, et une grille noire à fentes transparentes à poser dessus. Faites glisser la grille et l’image bouge. On part d’une courte vidéo ou de quelques images ; la grille peut être droite, courbe ou radiale (elle s’anime alors en tournant). Les deux PNG portent leur résolution, pour s’imprimer à la même taille. Tout se passe dans le navigateur, rien n’est envoyé.',
+      en: 'Makes barrier-grid animations (scanimations): a combined image of interleaved strips from several frames, and a black grid with clear slits to lay on top. Slide the grid and the picture moves. Start from a short video or a few images; the grid can be straight, curved or radial (it then animates by turning). Both PNGs carry their dpi, so they print at the same size. Everything runs in the browser; nothing is uploaded.' },
+    shots: [['moire-1.jpg', { fr: 'L’application web avec les images de démo : l’aperçu et sa grille, les images, le motif', en: 'The web app with the demo frames: the preview and its grid, the frames, the pattern' }],
+            ['moire-2.gif', { fr: 'Le sketch Processing : la souris fait glisser la grille', en: 'The Processing sketch: the mouse slides the grid' }, 'contain']],
+    ext: [{ fr: 'Imprimante + film transparent', en: 'Printer + transparency film' }, 'Processing'],
+    repo: 'https://github.com/b2renger/Processing_moire_motion',
+    live: 'https://b2renger.github.io/Processing_moire_motion/docs/',
+    note: WEB_PAGE_NOTE },
+
+  { id: 'unipase', cat: 'gen', name: 'UniPASE',
+    tagline: { fr: 'Restaurer une voix enregistrée', en: 'Restore recorded speech' },
+    kind: { fr: 'Launcher Pinokio · interface web locale', en: 'Pinokio launcher · local web UI' },
+    desc: {
+      fr: 'Un seul modèle pour réparer de la parole enregistrée : il enlève le bruit de fond et la réverbération, répare la saturation et les artefacts de compression, comble les trous et les coupures, et étend une voix en bande étroite jusqu’à 48 kHz. Le launcher ajoute une petite interface web (un fichier, ou un lot) et une API ; les longs enregistrements sont traités par morceaux raccordés. Entraîné sur la parole : la musique ne se restaure pas bien.',
+      en: 'One model to repair recorded speech: it removes background noise and reverberation, fixes clipping and codec artifacts, fills gaps and dropouts, and extends narrowband speech up to 48 kHz. The launcher adds a small web interface (one file, or a batch) and an API; long recordings are processed in cross-faded segments. Trained on speech: music will not restore well.' },
+    shots: [['unipase-1.svg', { fr: 'Illustration : une voix bruitée, saturée et coupée, puis restaurée', en: 'Illustration: a noisy, clipped speech recording with a gap, then restored' }]],
+    caption: { fr: 'Illustration : pas encore de capture d’écran.', en: 'Illustration: no screenshot yet.' },
+    ext: ['Pinokio', 'UniPASE (Xiaobin Rong et al.)', { fr: 'API Gradio (Python, JS, cURL)', en: 'Gradio API (Python, JS, cURL)' }],
+    repo: 'https://github.com/b2renger/pinokio-unipase',
+    pinokio: true,
+    note: { fr: 'Pas de release : dans Pinokio, téléchargez ce launcher depuis l’adresse du dépôt, puis Install et Start.', en: 'No release: in Pinokio, download this launcher from the repository’s address, then press Install and Start.' } },
+
+  { id: 'matanyone', cat: 'gen', name: 'MatAnyone 2',
+    tagline: { fr: 'Détourer une personne dans une vidéo', en: 'Cut a person out of a video' },
+    kind: { fr: 'Launcher Pinokio · interface web locale', en: 'Pinokio launcher · local web UI' },
+    desc: {
+      fr: 'Sépare les personnes du fond dans une vidéo (ou une image) et produit une vidéo de premier plan et une vidéo alpha, en gardant les détails fins comme les cheveux. Quelques clics sur la première image, avec Segment Anything, suffisent à choisir qui garder ; le launcher ajoute un zoom pour placer les points avec précision. Licence non commerciale.',
+      en: 'Separates people from the background in a video (or an image) and produces a foreground video and an alpha video, keeping fine details such as hair. A few clicks on the first frame, with Segment Anything, choose who to keep; the launcher adds a zoom to place the points precisely. Non-commercial licence.' },
+    shots: [['matanyone-1.svg', { fr: 'Illustration : une personne dans sa vidéo, puis détourée sur fond transparent', en: 'Illustration: a person in their video, then cut out on a transparent background' }]],
+    caption: { fr: 'Illustration : pas encore de capture d’écran.', en: 'Illustration: no screenshot yet.' },
+    ext: ['Pinokio', 'Segment Anything (SAM)', { fr: 'CLI et API Python', en: 'CLI & Python API' }],
+    repo: 'https://github.com/b2renger/pinokio-mattanyone2',
+    pinokio: true,
+    note: { fr: 'Pas de release : dans Pinokio, téléchargez ce launcher depuis l’adresse du dépôt, puis Install et Start.', en: 'No release: in Pinokio, download this launcher from the repository’s address, then press Install and Start.' } },
+];
+
+/* What machine each tool needs. level: any = your own computer is enough;
+   gpu = a graphics card helps (or an atelier machine); atelier = a powerful machine, provided by the atelier.
+   label: replaces the level's badge text when the level alone would mislead. */
+const HW = {
+  vik: { level: 'any',
+    fr: 'Un ordinateur Windows ou un Mac Apple Silicon. 16 Go de mémoire sont confortables (avec 8 Go, choisir des modèles plus légers) ; compter 2 à 4 Go de disque pour les modèles. Sous Windows, un pilote graphique à jour (Vulkan 1.4). Pour faire écrire les réponses par un plus gros modèle, branchez VIK sur une ferme LlmOnLan de l’atelier.',
+    en: 'A Windows computer or an Apple Silicon Mac. 16 GB of memory is comfortable (with 8 GB, choose lighter models); allow 2 to 4 GB of disk for the models. On Windows, an up-to-date graphics driver (Vulkan 1.4). To have a bigger model write the replies, connect VIK to one of the atelier’s LlmOnLan farms.' },
+  artlux: { level: 'gpu', label: { fr: 'Carte graphique + matériel de spectacle', en: 'Graphics card + show hardware' },
+    fr: 'Une machine de diffusion avec une bonne carte graphique (la vidéo est décodée et les effets calculés sur le GPU) et autant de sorties que d’écrans ou de vidéoprojecteurs ; le warp et le blend en sortie demandent une NVIDIA Quadro / RTX. Plus le matériel du lieu : vidéoprojecteurs, LED, DMX, capteurs de tracking.',
+    en: 'A playback machine with a good graphics card (video is decoded and effects computed on the GPU) and as many outputs as screens or projectors; warping and blending at the output need an NVIDIA Quadro / RTX. Plus the venue’s hardware: projectors, LEDs, DMX, tracking sensors.' },
+  fragmented: { level: 'any',
+    fr: 'N’importe quel ordinateur du réseau fait le serveur (application Mac ou Windows, ou Node.js). Les écrans sont des téléphones et tablettes sur le même réseau Wi-Fi.',
+    en: 'Any computer on the network can be the server (Mac or Windows app, or Node.js). The screens are phones and tablets on the same Wi-Fi network.' },
+  comfyq: { level: 'atelier',
+    fr: 'Le serveur tourne sur une machine Windows avec une carte NVIDIA de 24 Go ou plus (la bibliothèque est mesurée sur une RTX 5090). Les étudiants n’ont besoin que d’un navigateur. L’atelier fournit la machine : sur réservation, ou sur place si elle est libre.',
+    en: 'The server runs on a Windows machine with an NVIDIA card of 24 GB or more (the library is measured on an RTX 5090). Students only need a browser. The atelier provides the machine: booked, or on the spot if one is free.' },
+  comfyqrender: { level: 'atelier', label: { fr: 'Blender + la machine ComfyQ de l’atelier', en: 'Blender + the atelier’s ComfyQ machine' },
+    fr: 'Blender 5 sur votre ordinateur suffit : le calcul se fait sur la machine ComfyQ de l’atelier, à laquelle l’extension envoie ses tâches.',
+    en: 'Blender 5 on your own computer is enough: the computing happens on the atelier’s ComfyQ machine, which the extension sends its jobs to.' },
+  fourd: { level: 'atelier',
+    fr: 'Windows, une carte NVIDIA de 24 Go ou plus (RTX 3090 / 4090 / 5090, A6000…), Docker, et environ 80 Go libres sur un SSD. Une capture prend d’environ 45 minutes (Fast) à 3 heures (Best) sur une RTX 5090 : à réserver sur une machine de l’atelier.',
+    en: 'Windows, an NVIDIA card of 24 GB or more (RTX 3090 / 4090 / 5090, A6000…), Docker, and about 80 GB free on an SSD. A capture takes from about 45 minutes (Fast) to 3 hours (Best) on an RTX 5090: book an atelier machine for it.' },
+  lol: { level: 'atelier',
+    fr: 'La ferme tourne sur une machine avec une carte graphique de 24 Go ou plus (ou un Mac Apple Silicon de 32 Go et plus), avec environ 28 Go de modèles. Le client tourne sur n’importe quel ordinateur du réseau. L’atelier fournit la ferme : sur réservation pour une séance, ou sur place si une machine est libre.',
+    en: 'The farm runs on a machine with a graphics card of 24 GB or more (or an Apple Silicon Mac with 32 GB or more), with about 28 GB of models. The client runs on any computer on the network. The atelier provides the farm: booked for a session, or on the spot if a machine is free.' },
+  bookmark: { level: 'any',
+    fr: 'Tout ordinateur (Windows, Mac Apple Silicon, Linux). Sans carte graphique, une réponse du modèle local prend de 30 secondes à quelques minutes : branchez Atlas sur une ferme LlmOnLan de l’atelier pour aller plus vite.',
+    en: 'Any computer (Windows, Apple Silicon Mac, Linux). Without a graphics card, an answer from the local model takes from 30 seconds to a few minutes: connect Atlas to one of the atelier’s LlmOnLan farms to go faster.' },
+  posterize: { level: 'any',
+    fr: 'Un navigateur récent, sur n’importe quel ordinateur. Pour tracer : un traceur, une découpeuse ou une brodeuse.',
+    en: 'A recent browser, on any computer. To draw it: a pen plotter, a cutter or an embroidery machine.' },
+  comics: { level: 'any',
+    fr: 'Un navigateur récent, sur n’importe quel ordinateur.',
+    en: 'A recent browser, on any computer.' },
+  flipbook: { level: 'any',
+    fr: 'Un navigateur récent, sur n’importe quel ordinateur, et une imprimante.',
+    en: 'A recent browser, on any computer, and a printer.' },
+  moire: { level: 'any',
+    fr: 'Un navigateur récent, sur n’importe quel ordinateur. Pour l’effet : une imprimante et du film transparent pour la grille.',
+    en: 'A recent browser, on any computer. For the effect: a printer, and transparency film for the grid.' },
+  unipase: { level: 'gpu',
+    fr: 'S’installe avec Pinokio (Windows, Mac, Linux). Une carte NVIDIA est conseillée ; sans elle, le modèle tourne sur le processeur, plus lentement. Environ 2,2 Go de modèles. Pour de longs enregistrements ou un lot de fichiers, l’atelier peut fournir une machine.',
+    en: 'Installed with Pinokio (Windows, Mac, Linux). An NVIDIA card is recommended; without one, the model runs on the processor, more slowly. About 2.2 GB of models. For long recordings or a batch of files, the atelier can provide a machine.' },
+  matanyone: { level: 'gpu', label: { fr: 'Carte NVIDIA vivement conseillée', en: 'NVIDIA card strongly recommended' },
+    fr: 'S’installe avec Pinokio. Une carte NVIDIA est vivement conseillée : un Mac Apple Silicon ou le processeur marchent, mais beaucoup plus lentement. Environ 3 Go de modèles téléchargés au premier démarrage. L’atelier peut fournir une machine pour vos vidéos.',
+    en: 'Installed with Pinokio. An NVIDIA card is strongly recommended: an Apple Silicon Mac or the processor work, but much more slowly. About 3 GB of models downloaded on the first start. The atelier can provide a machine for your videos.' },
+};
+
+// type: 'built' = built into the tools; 'files' = export from one, open in the other.
+// label: the short words written on the line in the map (built-in links only).
+const LINKS = [
+  { from: 'matanyone', to: 'moire', type: 'files',
+    how: { fr: 'La vidéo alpha d’une personne détourée donne des silhouettes nettes, qui se lisent bien à travers la grille.', en: 'The alpha video of a cut-out person gives clean silhouettes, which read well through the grid.' } },
+  { from: 'unipase', to: 'artlux', type: 'files',
+    how: { fr: 'Des voix enregistrées, nettoyées, pour le son du spectacle.', en: 'Recorded voices, cleaned up, for the sound of the show.' } },
+  { from: 'unipase', to: 'lol', type: 'files',
+    how: { fr: 'Un enregistrement restauré se transcrit mieux avec la transcription (speech to text) de la ferme.', en: 'A restored recording transcribes better with the farm’s speech to text.' } },
+  { from: 'vik', to: 'artlux', type: 'built', label: { fr: 'OSC', en: 'OSC' },
+    how: { fr: 'Le « Send OSC » d’un pattern fait avancer la machine à états d’ArtLux (/vik/{état}, port 10000) : un visiteur dit « montre-moi la forêt » et le spectacle y va. ArtLux le fournit comme exemple, vik-voice.',
+           en: 'A pattern’s “Send OSC” moves ArtLux’s show machine (/vik/{state}, port 10000): a visitor says “show me the forest” and the show goes there. ArtLux ships it as the vik-voice example.' } },
+  { from: 'vik', to: 'lol', type: 'built', label: { fr: 'ferme LLM', en: 'LLM farm' },
+    how: { fr: 'Le modèle de langage de l’agent peut être une ferme LLM : ses réponses sont écrites par un plus gros modèle, sur le GPU de la salle.',
+           en: 'The agent’s language model can be an LLM farm: its replies are written by a bigger model on the room’s GPU.' } },
+  { from: 'bookmark', to: 'lol', type: 'built', label: { fr: 'carnets', en: 'notebooks' },
+    how: { fr: 'Atlas trouve tout seul une ferme sur le réseau ; elle répond dans les carnets et fournit les vecteurs (le même modèle que celui d’Atlas en local, donc les vecteurs restent valables).',
+           en: 'Atlas finds a farm on the network by itself; the farm answers the notebooks and gives the vectors (the same model as Atlas’s local one, so vectors carry over).' } },
+  { from: 'lol', to: 'comfyq', type: 'built', label: { fr: 'prompts', en: 'prompts' }, labelT: 0.72,
+    how: { fr: 'Dans Open WebUI, l’outil LlmOnLan Computer écrit des prompts pour les workflows de ComfyQ.',
+           en: 'In Open WebUI, the LlmOnLan Computer tool writes prompts for ComfyQ’s workflows.' } },
+  { from: 'comfyqrender', to: 'comfyq', type: 'built', label: { fr: 'tâches', en: 'jobs' },
+    how: { fr: 'L’extension est un client de ComfyQ : elle réserve des tâches avec les passes de la scène et rapporte les résultats dans Blender.',
+           en: 'The extension is a ComfyQ client: it books jobs with the passes of the scene and brings the results back into Blender.' } },
+  { from: 'artlux', to: 'fragmented', type: 'built', label: { fr: 'NDI · OSC', en: 'NDI · OSC' },
+    how: { fr: 'Une sortie d’ArtLux publiée en NDI s’affiche sur les écrans, et les pistes OSC d’ArtLux déplacent les cadres ou chargent des configurations.',
+           en: 'An ArtLux output published over NDI plays on the screens, and ArtLux’s OSC tracks move the frames or load configurations.' } },
+  { from: 'comfyq', to: 'artlux', type: 'files',
+    how: { fr: 'Les images et vidéos générées vont dans la médiathèque d’ArtLux.', en: 'Generated pictures and videos go into ArtLux’s media library.' } },
+  { from: 'comfyq', to: 'fragmented', type: 'files',
+    how: { fr: 'Les vidéos générées deviennent les sources et playlists des écrans.', en: 'Generated videos become the screens’ sources and playlists.' } },
+  { from: 'comfyq', to: 'fourd', type: 'files',
+    how: { fr: 'Une vidéo générée d’une personne, en pied, peut devenir une capture 4D.', en: 'A generated video of one person, whole body in frame, can become a 4D capture.' } },
+  { from: 'comfyq', to: 'posterize', type: 'files',
+    how: { fr: 'Une image générée devient des calques de stylos pour le traceur.', en: 'A generated picture becomes pen layers for the plotter.' } },
+  { from: 'comfyq', to: 'comics', type: 'files',
+    how: { fr: 'Les images générées remplissent les cases d’une planche générée.', en: 'Generated pictures fill the panels of a generated page.' } },
+  { from: 'comfyq', to: 'flipbook', type: 'files',
+    how: { fr: 'Une vidéo générée devient un flip book imprimé.', en: 'A generated video becomes a printed flip book.' } },
+  { from: 'comfyq', to: 'moire', type: 'files',
+    how: { fr: 'Une courte boucle générée devient les images d’une animation à grille.', en: 'A short generated loop becomes the frames of a barrier-grid animation.' } },
+];
+
+/* The map (viewBox 1200 × 640): one zone per category, the tools inside. */
+const ZONES = {
+  show:  [20, 20, 430, 200],
+  voice: [470, 20, 210, 200],
+  lang:  [700, 20, 480, 200],
+  gen:   [20, 250, 690, 370],
+  print: [730, 250, 450, 370],
+};
+const POS = {   // centre of each tool; print tools are left-aligned on x = 780 (see LEFT)
+  fragmented: [135, 130], artlux: [365, 130],
+  vik: [575, 130],
+  lol: [815, 130], bookmark: [1065, 130],
+  comfyqrender: [115, 440], comfyq: [345, 440], fourd: [345, 560],
+  unipase: [600, 330], matanyone: [600, 560],
+  posterize: [0, 330], comics: [0, 405], flipbook: [0, 480], moire: [0, 560],
+};
+const LEFT = { posterize: 780, comics: 780, flipbook: 780, moire: 780 };
+const ROW_SPLIT = 240;   // y between the two rows of zones
+
+/* ===========================================================================
+   RENDERING
+=========================================================================== */
+let lang = (() => {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'fr' || q === 'en') return q;
+  try { const s = localStorage.getItem('atelier-lang'); if (s === 'fr' || s === 'en') return s; } catch (e) {}
+  return (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en';
+})();
+let current = 'all';
+
+const colon = () => lang === 'fr' ? '\u00a0: ' : ': ';
+const tr = v => (v && typeof v === 'object' && 'fr' in v) ? v[lang] : v;
+const byId = Object.fromEntries(TOOLS.map(t => [t.id, t]));
+const catOf = Object.fromEntries(CATS.map(c => [c.id, c]));
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const linksOf = id => LINKS.filter(l => l.from === id || l.to === id)
+  .map(l => ({ ...l, other: l.from === id ? l.to : l.from }));
+const cssVar = v => getComputedStyle(document.documentElement).getPropertyValue(v.slice(4, -1)).trim();
+
+/* ---------- static texts and the language switch ---------- */
+function renderStatic() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = tr(UI[e.dataset.t]));
+  document.querySelectorAll('[data-t-aria]').forEach(e => e.setAttribute('aria-label', tr(UI[e.dataset.tAria])));
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  document.getElementById('map').setAttribute('aria-label', tr(UI.mapAria));
+  document.querySelector('#lb .close').setAttribute('aria-label', tr(UI.close));
+}
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => {
+  lang = b.dataset.lang;
+  try { localStorage.setItem('atelier-lang', lang); } catch (e) {}
+  const u = new URL(location.href); u.searchParams.set('lang', lang); history.replaceState(null, '', u);
+  renderAll();
+});
+
+/* ---------- filters ---------- */
+function renderFilters() {
+  const box = document.getElementById('filters');
+  box.innerHTML = '';
+  const chip = (id, label, color) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.dataset.cat = id;
+    b.setAttribute('aria-pressed', id === current);
+    b.innerHTML = (color ? `<span class="dot" style="background:${color}"></span>` : '') + esc(label);
+    b.onclick = () => setFilter(id);
+    box.appendChild(b);
+  };
+  chip('all', tr(UI.all));
+  CATS.forEach(c => chip(c.id, tr(c.name), c.color));
+}
+function setFilter(id) {
+  current = id;
+  document.querySelectorAll('#filters .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === id));
+  document.querySelectorAll('section.cat').forEach(s => s.classList.toggle('hidden', id !== 'all' && s.dataset.cat !== id));
+  document.querySelectorAll('#map .node').forEach(n => n.classList.toggle('out', id !== 'all' && byId[n.dataset.id].cat !== id));
+  document.querySelectorAll('#map .zone').forEach(z => z.classList.toggle('out', id !== 'all' && z.dataset.cat !== id));
+}
+
+/* ---------- cards ---------- */
+function card(t) {
+  const color = catOf[t.cat].color;
+  const [src, alt, fit] = t.shots[0];
+  const links = linksOf(t.id);
+  const thumbs = t.shots.length > 1
+    ? `<div class="thumbs">${t.shots.map(([s, a], i) =>
+        `<button data-i="${i}" aria-current="${i === 0}" title="${esc(tr(a))}"><img src="screenshots/${s}" alt="" loading="lazy"></button>`).join('')}</div>`
+    : '';
+  const linkList = links.length ? `<ul class="links">${links.map(l => {
+      const o = byId[l.other], oc = catOf[o.cat].color, out = l.from === t.id;
+      return `<li><a class="to" href="#tool-${o.id}" data-go="${o.id}" title="${tr(out ? UI.to : UI.from)} ${esc(o.name)}">${out ? '→' : '←'} <span class="dot" style="background:${oc}"></span>${esc(o.name)}</a>
+        <span class="how"><em>${tr(l.type === 'built' ? UI.built : UI.files)}</em>${esc(tr(l.how))}</span></li>`;
+    }).join('')}</ul>` : `<p class="nolink">${tr(UI.noLink)}</p>`;
+  const buttons = [
+    t.release && `<a class="btn primary" href="${t.release}" target="_blank" rel="noopener">↓ ${tr(UI.download)}</a>`,
+    t.live && `<a class="btn primary" href="${t.live}" target="_blank" rel="noopener">${tr(UI.online)} ↗</a>`,
+    t.zip && `<a class="btn primary" href="${t.repo}/archive/refs/heads/main.zip">↓ ${tr(UI.zip)}</a>`,
+    t.pinokio && `<a class="btn primary" href="https://pinokio.co" target="_blank" rel="noopener">${tr(UI.pinokio)} ↗</a>`,
+    `<a class="btn" href="${t.repo}" target="_blank" rel="noopener">${tr(UI.repo)} ↗</a>`,
+  ].filter(Boolean).join('');
+  return `
+  <article class="tool" id="tool-${t.id}" style="--accent:${color}">
+    <button class="shot" data-tool="${t.id}" data-i="0" aria-label="${tr(UI.enlarge)}${colon()}${esc(tr(alt))}">
+      <img src="screenshots/${src}" alt="${esc(tr(alt))}" loading="lazy"${fit === 'contain' ? ' class="contain"' : ''}>
+      ${t.shots.length > 1 ? `<span class="count">${t.shots.length} ${tr(UI.pictures)}</span>` : ''}
+    </button>
+    ${thumbs}
+    <div class="body">
+      <div class="title-row">
+        <div><h3>${esc(t.name)}</h3><p class="tagline">${esc(tr(t.tagline))}</p></div>
+        <span class="kind">${esc(tr(t.kind))}</span>
+      </div>
+      <p class="desc">${esc(tr(t.desc))}</p>
+      ${t.caption ? `<p class="caption">${esc(tr(t.caption))}</p>` : ''}
+      <div class="connects">
+        <h4>${tr(UI.connects)}</h4>
+        ${linkList}
+        <div class="ext">${t.ext.map(e => `<span>${esc(tr(e))}</span>`).join('')}</div>
+      </div>
+      ${hwBlock(t.id)}
+      <div class="get">
+        <div class="buttons">${buttons}</div>
+        ${t.note ? `<p class="note">${esc(tr(t.note))}</p>` : ''}
+      </div>
+    </div>
+  </article>`;
+}
+
+const badge = id => {
+  const h = HW[id];
+  return `<span class="badge lvl-${h.level}">${esc(tr(h.label || UI.lvl[h.level]))}</span>`;
+};
+const hwBlock = id => HW[id] ? `<div class="hw"><h4>${tr(UI.hwTitle)}</h4>${badge(id)}<p>${esc(tr(HW[id]))}</p></div>` : '';
+
+/* ---------- compute ---------- */
+function renderCompute() {
+  const levels = ['any', 'gpu', 'atelier'].map(lv => {
+    const tools = TOOLS.filter(t => HW[t.id] && HW[t.id].level === lv);
+    return `<div class="level"><span class="badge lvl-${lv}">${tr(UI.lvlLong[lv])}</span>
+      <div class="tools">${tools.map(t => `<a href="#tool-${t.id}" data-go="${t.id}"><span class="dot" style="background:${catOf[t.cat].color}"></span>${esc(t.name)}</a>`).join('')}</div></div>`;
+  }).join('');
+  document.getElementById('compute').innerHTML = `
+    <div class="compute-card">
+      <h2>${tr(UI.computeTitle)}</h2>
+      <p>${tr(UI.computeIntro)}</p>
+      <div class="ways">
+        <div class="way"><h3>${tr(UI.bookedTitle)}</h3><p>${tr(UI.bookedText)}</p></div>
+        <div class="way"><h3>${tr(UI.spotTitle)}</h3><p>${tr(UI.spotText)}</p></div>
+      </div>
+      <p class="mainly">${tr(UI.mainly)}</p>
+      <div class="levels"><h3>${tr(UI.levelsTitle)}</h3><div class="cols">${levels}</div></div>
+    </div>`;
+}
+
+function renderCards() {
+  const main = document.getElementById('cats');
+  main.innerHTML = '';
+  CATS.forEach(c => {
+    const sec = document.createElement('section');
+    sec.className = 'cat wrap'; sec.id = 'cat-' + c.id; sec.dataset.cat = c.id;
+    sec.innerHTML = `
+      <div class="cat-head"><span class="bar" style="background:${c.color}"></span><h2>${esc(tr(c.name))}</h2></div>
+      <p class="cat-intro">${esc(tr(c.intro))}</p>
+      <div class="grid">${TOOLS.filter(t => t.cat === c.id).map(card).join('')}</div>`;
+    main.appendChild(sec);
+  });
+  // thumbnails switch the main picture
+  document.querySelectorAll('article.tool').forEach(a => {
+    const t = byId[a.id.slice(5)];
+    a.querySelectorAll('.thumbs button').forEach(b => b.onclick = () => {
+      const i = +b.dataset.i, shot = a.querySelector('.shot'), img = shot.querySelector('img');
+      shot.dataset.i = i;
+      img.src = 'screenshots/' + t.shots[i][0];
+      img.alt = tr(t.shots[i][1]);
+      img.classList.toggle('contain', t.shots[i][2] === 'contain');
+      a.querySelectorAll('.thumbs button').forEach(x => x.setAttribute('aria-current', x === b));
+    });
+  });
+  // lightbox
+  const lb = document.getElementById('lb');
+  document.querySelectorAll('.shot').forEach(b => b.onclick = () => {
+    const t = byId[b.dataset.tool], [src, alt] = t.shots[+b.dataset.i];
+    lb.querySelector('img').src = 'screenshots/' + src;
+    lb.querySelector('img').alt = tr(alt);
+    lb.querySelector('p').textContent = t.name + ' — ' + tr(alt);
+    lb.showModal();
+  });
+}
+document.getElementById('lb').addEventListener('click', e => { if (e.target.id === 'lb') e.target.close(); });
+
+// jumping to a card highlights it
+function go(id) {
+  if (current !== 'all' && byId[id].cat !== current) setFilter('all');
+  const el = document.getElementById('tool-' + id);
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-go]');
+  if (a) { e.preventDefault(); go(a.dataset.go); }
+});
+
+/* ---------- the map ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const el = (n, attrs, parent) => {
+  const e = document.createElementNS(NS, n);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const H = 40;
+const nodeW = t => Math.round(t.name.length * 8.3 + 34);
+const box = {};   // id -> {x, y, w, h} (centre, size)
+TOOLS.forEach(t => {
+  const w = nodeW(t);
+  const [x, y] = POS[t.id];
+  box[t.id] = { x: LEFT[t.id] != null ? LEFT[t.id] + w / 2 : x, y, w, h: H };
+});
+
+// Where a link leaves a box and arrives in the other, and the curve between them.
+// Same row of zones: from side to side. Different rows (or the same column): from top / bottom.
+function curve(a, b) {
+  const A = box[a], B = box[b];
+  const sameRow = (A.y < ROW_SPLIT) === (B.y < ROW_SPLIT) && Math.abs(B.x - A.x) > 60;
+  const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+  let p0, p3, c1, c2;
+  if (sameRow) {
+    const s = Math.sign(B.x - A.x);
+    p0 = [A.x + s * A.w / 2, A.y + clamp((B.y - A.y) * 0.12, A.h / 2 - 8)];
+    p3 = [B.x - s * B.w / 2 - s * 2, B.y + clamp((A.y - B.y) * 0.12, B.h / 2 - 8)];
+    const k = Math.max(Math.abs(p3[0] - p0[0]) * 0.5, 30);
+    c1 = [p0[0] + s * k, p0[1]]; c2 = [p3[0] - s * k, p3[1]];
+  } else {
+    const s = Math.sign(B.y - A.y);
+    p0 = [A.x + clamp((B.x - A.x) * 0.1, A.w / 2 - 14), A.y + s * A.h / 2];
+    p3 = [B.x + clamp((A.x - B.x) * 0.1, B.w / 2 - 14), B.y - s * B.h / 2 - s * 2];
+    const k = Math.max(Math.abs(p3[1] - p0[1]) * 0.5, 30);
+    c1 = [p0[0], p0[1] + s * k]; c2 = [p3[0], p3[1] - s * k];
+  }
+  return { p0, c1, c2, p3 };
+}
+const bez = ({ p0, c1, c2, p3 }, t) => [0, 1].map(i =>
+  (1 - t) ** 3 * p0[i] + 3 * (1 - t) ** 2 * t * c1[i] + 3 * (1 - t) * t ** 2 * c2[i] + t ** 3 * p3[i]);
+
+let edges = [], nodes = [];
+function renderMap() {
+  const svg = document.getElementById('map');
+  svg.innerHTML = '';
+  svg.classList.remove('focus');
+
+  // zones
+  CATS.forEach(c => {
+    const [x, y, w, h] = ZONES[c.id], col = cssVar(c.color);
+    const g = el('g', { class: 'zone', 'data-cat': c.id }, svg);
+    el('rect', { x, y, width: w, height: h, rx: 16, fill: col, 'fill-opacity': .06, stroke: col, 'stroke-opacity': .22 }, g);
+    const t = el('text', { x: x + 16, y: y + 26, fill: col }, g);
+    t.textContent = tr(c.short);
+  });
+
+  // links, under the tools
+  const layer = el('g', {}, svg);
+  edges = LINKS.map(l => {
+    const cv = curve(l.from, l.to);
+    const { p0, c1, c2, p3 } = cv;
+    const path = el('path', { class: 'edge ' + l.type, d: `M${p0} C${c1} ${c2} ${p3}` }, layer);
+    // arrowhead along the curve's last tangent
+    const dx = p3[0] - c2[0], dy = p3[1] - c2[1], len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, L = 10, W = 4.5;
+    const head = el('path', { class: 'head ' + l.type,
+      d: `M${p3[0] + ux * 2},${p3[1] + uy * 2} L${p3[0] - ux * L - uy * W},${p3[1] - uy * L + ux * W} L${p3[0] - ux * L + uy * W},${p3[1] - uy * L - ux * W} z` }, layer);
+    let label = null;
+    if (l.label) {
+      // on a link between the two rows, the label sits in the gap between the zones
+      let t = l.labelT || 0.5;
+      const ya = cv.p0[1], yb = cv.p3[1];
+      if (!l.labelT && (ya < ROW_SPLIT) !== (yb < ROW_SPLIT)) {
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; ((bez(cv, m)[1] < ROW_SPLIT - 5) === (ya < ROW_SPLIT)) ? lo = m : hi = m; }
+        t = lo;
+      }
+      const [mx, my] = bez(cv, t), text = tr(l.label), w = text.length * 6.6 + 16;
+      label = el('g', { class: 'elabel' }, layer);
+      el('rect', { x: mx - w / 2, y: my - 10, width: w, height: 20, rx: 10 }, label);
+      const tx = el('text', { x: mx, y: my + 4, 'text-anchor': 'middle' }, label);
+      tx.textContent = text;
+    }
+    return { l, path, head, label };
+  });
+
+  // tools
+  nodes = TOOLS.map(t => {
+    const { x, y, w, h } = box[t.id];
+    const g = el('g', { class: 'node', 'data-id': t.id, tabindex: 0, role: 'button', 'aria-label': t.name }, svg);
+    el('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 10, stroke: cssVar(catOf[t.cat].color) }, g);
+    const tx = el('text', { x, y: y + 5, 'text-anchor': 'middle' }, g);
+    tx.textContent = t.name;
+    g.addEventListener('mouseenter', () => focusNode(t.id));
+    g.addEventListener('focus', () => focusNode(t.id));
+    g.addEventListener('mouseleave', unfocus);
+    g.addEventListener('blur', unfocus);
+    g.addEventListener('click', () => go(t.id));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(t.id); } });
+    return g;
+  });
+  unfocus();
+}
+
+function focusNode(id) {
+  const svg = document.getElementById('map');
+  svg.classList.add('focus');
+  const on = new Set([id]);
+  edges.forEach(({ l, path, head, label }) => {
+    const hit = l.from === id || l.to === id;
+    [path, head, label].forEach(e => e && e.classList.toggle('on', hit));
+    if (hit) { on.add(l.from); on.add(l.to); }
+  });
+  nodes.forEach(n => n.classList.toggle('on', on.has(n.dataset.id)));
+  const ls = linksOf(id), t = byId[id];
+  document.getElementById('map-caption').innerHTML = `<b>${esc(t.name)}</b> — ${esc(tr(t.tagline))}` + (ls.length
+    ? `<ul>${ls.map(l => `<li>${l.from === id ? '→' : '←'} <b>${esc(byId[l.other].name)}</b> (${tr(l.type === 'built' ? UI.built : UI.files)})${colon()}${esc(tr(l.how))}</li>`).join('')}</ul>`
+    : ' · ' + tr(UI.noLink));
+}
+function unfocus() {
+  document.getElementById('map').classList.remove('focus');
+  edges.forEach(({ path, head, label }) => [path, head, label].forEach(e => e && e.classList.remove('on')));
+  nodes.forEach(n => n.classList.remove('on'));
+  document.getElementById('map-caption').textContent = tr(UI.idle);
+}
+
+function renderAll() {
+  renderStatic();
+  renderFilters();
+  renderCompute();
+  renderCards();
+  renderMap();
+  setFilter(current);
+}
+renderAll();
+</script>
+</body>
+</html>
